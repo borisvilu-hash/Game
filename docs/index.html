@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Найди Санту 🎅</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+        body {
+            min-height:100vh; min-height:100dvh;
+            display:flex; flex-direction:column; align-items:center; justify-content:center;
+            background:radial-gradient(circle at 50% 20%, #1b3a4b 0%, #0f2027 60%, #06121a 100%);
+            font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+            overflow-x:hidden; overflow-y:auto; position:relative; padding:20px 0;
+        }
+        .garland {
+            position:fixed; top:0; left:0; right:0; height:60px;
+            display:flex; justify-content:space-around; align-items:flex-start;
+            pointer-events:none; z-index:5;
+        }
+        .garland .bulb {
+            width:14px; height:22px; border-radius:50% 50% 40% 40%;
+            animation:bulbGlow 2s ease-in-out infinite;
+            transform-origin:top center;
+        }
+        .garland .bulb:nth-child(1){ background:#ff3366; animation-delay:0s; }
+        .garland .bulb:nth-child(2){ background:#ffd700; animation-delay:0.3s; }
+        .garland .bulb:nth-child(3){ background:#56ab91; animation-delay:0.6s; }
+        .garland .bulb:nth-child(4){ background:#ff6b9d; animation-delay:0.9s; }
+        .garland .bulb:nth-child(5){ background:#a8d8ea; animation-delay:1.2s; }
+        .garland .bulb:nth-child(6){ background:#ff3366; animation-delay:1.5s; }
+        @keyframes bulbGlow {
+            0%,100% { opacity:0.4; box-shadow:0 0 4px currentColor; }
+            50% { opacity:1; box-shadow:0 0 18px currentColor; }
+        }
+        .garland::before {
+            content:''; position:absolute; top:6px; left:0; right:0; height:2px;
+            background:rgba(255,255,255,0.15);
+        }
+        .snow {
+            position:fixed; top:-10px; color:#fff; opacity:0.5;
+            pointer-events:none; z-index:1;
+            animation:snowFall linear infinite;
+        }
+        @keyframes snowFall {
+            0% { transform:translateY(0) rotate(0deg); opacity:0; }
+            10% { opacity:0.6; }
+            90% { opacity:0.6; }
+            100% { transform:translateY(105vh) rotate(360deg); opacity:0; }
+        }
+        .wrap {
+            position:relative; z-index:10; width:92%; max-width:460px;
+            display:flex; flex-direction:column; align-items:center;
+            padding-top:40px;
+        }
+        .sound-controls {
+            position:absolute; top:-2px; right:0;
+            display:flex; align-items:center; gap:10px; z-index:30;
+        }
+        .sound-hint {
+            font-size:0.9rem; font-weight:800; color:#ffd700;
+            background:rgba(15,32,39,0.85); padding:7px 14px; border-radius:50px;
+            white-space:nowrap; box-shadow:0 4px 16px rgba(255,215,0,0.35);
+            animation:hintPulse 1.2s ease-in-out infinite;
+            transition:opacity 0.3s ease, transform 0.3s ease; pointer-events:none;
+        }
+        .sound-hint.hidden { opacity:0; transform:translateX(8px); }
+        @keyframes hintPulse {
+            0%,100% { transform:scale(1); }
+            50% { transform:scale(1.1); }
+        }
+        .sound-toggle {
+            width:40px; height:40px; border-radius:50%;
+            border:1px solid rgba(255,255,255,0.5); background:rgba(255,255,255,0.15);
+            color:#fff; font-size:1.1rem; cursor:pointer;
+            display:flex; align-items:center; justify-content:center;
+            transition:all 0.3s ease; box-shadow:0 4px 12px rgba(0,0,0,0.3);
+            touch-action:manipulation; user-select:none; -webkit-user-select:none; flex-shrink:0;
+        }
+        .sound-toggle:hover { background:rgba(255,255,255,0.3); transform:scale(1.08); }
+        .sound-toggle:active { transform:scale(0.95); }
+        h1 {
+            color:#fff; font-size:1.7rem; font-weight:800; text-align:center;
+            margin-bottom:6px; text-shadow:0 2px 20px rgba(255,215,0,0.4);
+        }
+        .subtitle {
+            color:rgba(255,255,255,0.75); font-size:0.95rem; text-align:center;
+            line-height:1.5; margin-bottom:16px;
+        }
+        .status {
+            display:inline-flex; align-items:center; gap:8px;
+            background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25);
+            border-radius:50px; padding:8px 18px; margin-bottom:16px;
+            color:#fff; font-weight:700; font-size:0.95rem;
+            box-shadow:0 4px 12px rgba(0,0,0,0.2);
+            transition:background 0.3s ease, border-color 0.3s ease;
+        }
+        .status .dot {
+            width:8px; height:8px; border-radius:50%; background:#ffd700;
+            animation:dotPulse 1.2s ease-in-out infinite;
+        }
+        @keyframes dotPulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.5); opacity:0.6; } }
+        .status.win { background:rgba(46,139,87,0.4); border-color:#56ab91; }
+        .status.lose { background:rgba(255,51,102,0.3); border-color:#ff3366; }
+        .status.boom { background:rgba(255,100,0,0.4); border-color:#ff6600; }
+
+        .grid {
+            display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;
+            width:100%; margin-bottom:10px;
+        }
+        .ice {
+            position:relative; aspect-ratio:1/1; border-radius:18px;
+            background:linear-gradient(135deg, #a8d8ea 0%, #5bc0de 50%, #2e8b9a 100%);
+            border:2px solid rgba(255,255,255,0.7);
+            cursor:pointer; overflow:hidden;
+            display:flex; align-items:center; justify-content:center;
+            transition:transform 0.25s cubic-bezier(0.34,1.56,0.64,1),
+                        box-shadow 0.3s ease, background 0.4s ease, border-color 0.3s ease;
+            box-shadow:0 6px 18px rgba(0,0,0,0.35), inset 0 2px 8px rgba(255,255,255,0.4);
+            touch-action:manipulation; user-select:none; -webkit-user-select:none;
+        }
+        .ice::before {
+            content:''; position:absolute; inset:0;
+            background:
+                linear-gradient(135deg, rgba(255,255,255,0.35) 0%, transparent 40%),
+                linear-gradient(45deg, transparent 60%, rgba(255,255,255,0.2) 100%);
+            pointer-events:none;
+        }
+        .ice:hover { transform:translateY(-3px) scale(1.04); box-shadow:0 10px 26px rgba(0,0,0,0.45); }
+        .ice:active { transform:scale(0.97); }
+
+        .ice .ice-emoji {
+            font-size:2rem; opacity:0;
+            transform:scale(0.5);
+            transition:opacity 0.3s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+            pointer-events:none;
+            filter:drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+        }
+        .ice .ice-mark {
+            position:absolute; font-size:2rem; opacity:0.85;
+            pointer-events:none;
+            filter:drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+            transition:opacity 0.3s ease;
+        }
+        .ice.opened {
+            background:rgba(255,255,255,0.1);
+            border-color:rgba(255,215,0,0.8);
+            box-shadow:0 0 24px rgba(255,215,0,0.35);
+            cursor:default;
+            animation:openPop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes openPop {
+            0% { transform:scale(1); }
+            40% { transform:scale(1.15); }
+            100% { transform:scale(1); }
+        }
+        .ice.opened .ice-mark { opacity:0; }
+        .ice.opened .ice-emoji { opacity:1; transform:scale(1); }
+        .ice.opened.wrong {
+            background:rgba(255,51,102,0.15);
+            border-color:rgba(255,51,102,0.6);
+        }
+        .ice.opened.santa {
+            background:rgba(46,139,87,0.25);
+            border-color:#56ab91;
+            box-shadow:0 0 32px rgba(86,171,145,0.7);
+        }
+        .ice.opened.santa .ice-emoji { animation:santaBounce 0.6s ease infinite; }
+        @keyframes santaBounce {
+            0%,100% { transform:scale(1) translateY(0); }
+            50% { transform:scale(1.1) translateY(-6px); }
+        }
+        .ice.opened.revealed-santa {
+            background:rgba(46,139,87,0.25);
+            border-color:#56ab91;
+            box-shadow:0 0 32px rgba(86,171,145,0.7);
+            animation:santaBounce 0.6s ease infinite;
+        }
+
+        .ice.hint-glow {
+            border-color:#ffd700 !important;
+            box-shadow:0 0 28px rgba(255,215,0,0.85) !important;
+            animation:hintGlow 0.8s ease-in-out infinite alternate;
+        }
+        @keyframes hintGlow {
+            0% { box-shadow:0 0 14px rgba(255,215,0,0.6); }
+            100% { box-shadow:0 0 36px rgba(255,215,0,1); }
+        }
+
+        .ice.boom {
+            background:rgba(255,100,0,0.4);
+            border-color:#ff6600;
+            box-shadow:0 0 40px rgba(255,100,0,0.9);
+            animation:boomShake 0.5s ease;
+        }
+        @keyframes boomShake {
+            0%,100% { transform:translate(0,0) scale(1); }
+            20% { transform:translate(-6px,4px) scale(1.1); }
+            40% { transform:translate(6px,-4px) scale(1.1); }
+            60% { transform:translate(-4px,2px) scale(1.05); }
+            80% { transform:translate(4px,-2px) scale(1.05); }
+        }
+        body.shake {
+            animation:screenShake 0.5s ease;
+        }
+        @keyframes screenShake {
+            0%,100% { transform:translate(0,0); }
+            20% { transform:translate(-8px,6px); }
+            40% { transform:translate(8px,-6px); }
+            60% { transform:translate(-6px,4px); }
+            80% { transform:translate(6px,-4px); }
+        }
+
+        .result {
+            text-align:center;
+            margin-top:6px;
+            min-height:60px;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:10px;
+        }
+        .result .msg {
+            color:#fff;
+            font-size:1.05rem;
+            font-weight:700;
+            opacity:0;
+            transform:translateY(10px);
+            transition:opacity 0.4s ease, transform 0.4s ease;
+        }
+        .result .msg.show { opacity:1; transform:translateY(0); }
+        .result .msg.win { color:#56ab91; }
+        .result .msg.lose { color:#ff6b9d; }
+        .result .msg.hint { color:#ffd700; }
+        .result .msg.boom { color:#ff6600; }
+
+        .retry-btn, .hint-btn {
+            padding:14px 34px;
+            border:none; border-radius:50px;
+            font-size:1.05rem; font-weight:800; cursor:pointer;
+            transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s ease;
+            font-family:inherit; letter-spacing:0.4px;
+            touch-action:manipulation; user-select:none; -webkit-user-select:none;
+            display:none;
+        }
+        .retry-btn.show, .hint-btn.show { display:inline-block; }
+
+        .retry-btn {
+            background:linear-gradient(135deg,#ffd700,#ff6b9d);
+            color:#1a0a2e;
+            box-shadow:0 10px 30px rgba(255,215,0,0.5);
+            animation:finalPulse 1.6s ease-in-out infinite;
+        }
+        .retry-btn:hover { transform:translateY(-3px) scale(1.06); box-shadow:0 14px 40px rgba(255,215,0,0.7); }
+        .retry-btn:active { transform:scale(0.97); }
+
+        .hint-btn {
+            background:linear-gradient(135deg,#56ab91,#2e8b57);
+            color:#fff;
+            box-shadow:0 8px 24px rgba(86,171,145,0.5);
+        }
+        .hint-btn:hover { transform:translateY(-3px) scale(1.06); box-shadow:0 12px 32px rgba(86,171,145,0.7); }
+        .hint-btn:active { transform:scale(0.97); }
+
+        @keyframes finalPulse {
+            0%,100% { box-shadow:0 10px 30px rgba(255,215,0,0.5); }
+            50% { box-shadow:0 10px 46px rgba(255,215,0,0.9); }
+        }
+
+        /* Экран победы */
+        .win-page {
+            position:fixed; inset:0; z-index:200;
+            display:none; flex-direction:column; align-items:center; justify-content:center;
+            background:radial-gradient(circle at 50% 30%, #1b3a4b 0%, #0f2027 60%, #06121a 100%);
+            text-align:center; padding:20px;
+            overflow:hidden;
+        }
+        .win-page.show { display:flex; }
+
+        .win-tree {
+            font-size:6rem;
+            animation:treeBounce 1.6s ease-in-out infinite;
+            filter:drop-shadow(0 0 30px rgba(255,215,0,0.6));
+            margin-bottom:10px;
+        }
+        @keyframes treeBounce {
+            0%,100% { transform:scale(1) rotate(0deg); }
+            50% { transform:scale(1.08) rotate(2deg); }
+        }
+        .win-title {
+            color:#fff;
+            font-size:2rem;
+            font-weight:800;
+            margin-bottom:8px;
+            background:linear-gradient(135deg,#ffd700,#ff6b9d,#ffd700);
+            -webkit-background-clip:text;
+            -webkit-text-fill-color:transparent;
+            background-clip:text;
+            background-size:200% 200%;
+            animation:shimmer 3s ease-in-out infinite;
+            text-shadow:0 0 30px rgba(255,215,0,0.4);
+        }
+        @keyframes shimmer {
+            0%,100% { background-position:0% 50%; }
+            50% { background-position:100% 50%; }
+        }
+        .win-text {
+            color:rgba(255,255,255,0.85);
+            font-size:1.05rem;
+            line-height:1.6;
+            margin-bottom:24px;
+            max-width:420px;
+        }
+        .win-text .emoji-row {
+            font-size:1.6rem;
+            letter-spacing:8px;
+            margin-bottom:10px;
+            display:block;
+        }
+        .win-retry {
+            padding:16px 40px;
+            border:none; border-radius:50px;
+            font-size:1.1rem; font-weight:800; cursor:pointer;
+            background:linear-gradient(135deg,#ffd700,#ff6b9d);
+            color:#1a0a2e;
+            box-shadow:0 10px 30px rgba(255,215,0,0.5);
+            transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s ease;
+            font-family:inherit; letter-spacing:0.4px;
+            touch-action:manipulation; user-select:none; -webkit-user-select:none;
+            animation:finalPulse 1.6s ease-in-out infinite;
+        }
+        .win-retry:hover { transform:translateY(-3px) scale(1.06); box-shadow:0 14px 40px rgba(255,215,0,0.7); }
+        .win-retry:active { transform:scale(0.97); }
+
+        .win-snow {
+            position:absolute; top:-10px; color:#fff; opacity:0.6;
+            pointer-events:none;
+            animation:winSnowFall linear infinite;
+        }
+        @keyframes winSnowFall {
+            0% { transform:translateY(0) rotate(0deg); opacity:0; }
+            10% { opacity:0.7; }
+            90% { opacity:0.7; }
+            100% { transform:translateY(105vh) rotate(360deg); opacity:0; }
+        }
+
+        .confetti {
+            position:fixed; top:-10px; width:10px; height:10px;
+            pointer-events:none; z-index:100;
+            animation:confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform:translateY(0) rotate(0deg) scale(1); opacity:1; }
+            100% { transform:translateY(100vh) rotate(720deg) scale(0.5); opacity:0; }
+        }
+        @media (max-width:480px) {
+            h1 { font-size:1.4rem; }
+            .subtitle { font-size:0.88rem; }
+            .wrap { padding-top:36px; }
+            .sound-hint { font-size:0.8rem; padding:6px 12px; }
+            .sound-toggle { width:36px; height:36px; font-size:1rem; }
+            .ice .ice-emoji { font-size:1.6rem; }
+            .ice .ice-mark { font-size:1.6rem; }
+            .grid { gap:9px; }
+            .retry-btn, .hint-btn { padding:13px 28px; font-size:1rem; }
+            .status { font-size:0.85rem; padding:7px 14px; }
+            .win-tree { font-size:4.5rem; }
+            .win-title { font-size:1.6rem; }
+            .win-text { font-size:0.95rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="garland">
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+        <span class="bulb"></span>
+    </div>
+
+    <div class="wrap">
+        <div class="sound-controls">
+            <div class="sound-hint" id="soundHint">сначала включи звук →</div>
+            <button class="sound-toggle" id="soundToggle" aria-label="Звук">🔇</button>
+        </div>
+
+        <h1>Найди Санту 🎅</h1>
+        <p class="subtitle">За одной из льдинок спрятался Санта Клаус.<br>Но осторожно — где-то там бомба 💣!<br>У тебя <b>3 попытки</b>, чтобы найти Санту.</p>
+
+        <div class="status" id="status">
+            <span class="dot"></span>
+            <span id="statusText">Попыток: 3</span>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="result">
+            <div class="msg" id="resultMsg"></div>
+            <button class="hint-btn" id="hintBtn">Подсказка 💡</button>
+            <button class="retry-btn" id="retryBtn">Ещё раз 🔄</button>
+        </div>
+    </div>
+
+    <!-- Экран победы -->
+    <div class="win-page" id="winPage">
+        <div class="win-tree">🎄</div>
+        <div class="win-title">С Новым годом! 🎅</div>
+        <div class="win-text">
+            <span class="emoji-row">🎁 ✨ 🍊 🔔</span>
+            Ты нашёл Санту! Пусть Новый год принесёт тебе много радости, подарков и волшебства.<br>
+            Счастья, здоровья и исполнения желаний! 💛
+        </div>
+        <button class="win-retry" id="winRetry">Играть ещё раз 🔄</button>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let soundEnabled = false;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        }
+
+        function playPop() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.25, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.2);
+        }
+
+        function playWin() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                const start = now + i * 0.08;
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.5);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(start); osc.stop(start + 0.6);
+            });
+        }
+
+        function playLose() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.exponentialRampToValueAtTime(120, now + 0.5);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.7);
+        }
+
+        function playHint() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.exponentialRampToValueAtTime(1320, now + 0.2);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + 0.35);
+        }
+
+        function playBoom() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(120, now);
+            osc1.frequency.exponentialRampToValueAtTime(40, now + 0.6);
+            gain1.gain.setValueAtTime(0.0001, now);
+            gain1.gain.exponentialRampToValueAtTime(0.35, now + 0.02);
+            gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+            osc1.connect(gain1); gain1.connect(audioCtx.destination);
+            osc1.start(now); osc1.stop(now + 0.9);
+
+            const bufferSize = audioCtx.sampleRate * 0.3;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.3, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+            noise.connect(noiseGain); noiseGain.connect(audioCtx.destination);
+            noise.start(now);
+        }
+
+        const soundToggle = document.getElementById('soundToggle');
+        const soundHint = document.getElementById('soundHint');
+
+        function setSound(on) {
+            soundEnabled = on;
+            soundToggle.textContent = on ? '🔊' : '🔇';
+            if (on) { initAudio(); soundHint.classList.add('hidden'); }
+            else { soundHint.classList.remove('hidden'); }
+        }
+        soundToggle.addEventListener('click', () => setSound(!soundEnabled));
+
+        const snowEmojis = ['❄️','❅','❆','✦','✧'];
+        for (let i = 0; i < 24; i++) {
+            const s = document.createElement('div');
+            s.className = 'snow';
+            s.textContent = snowEmojis[Math.floor(Math.random() * snowEmojis.length)];
+            s.style.left = Math.random() * 100 + 'vw';
+            s.style.fontSize = (0.6 + Math.random() * 1.2) + 'rem';
+            s.style.animationDuration = (8 + Math.random() * 10) + 's';
+            s.style.animationDelay = (Math.random() * 10) + 's';
+            document.body.appendChild(s);
+        }
+
+        const grid = document.getElementById('grid');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const resultMsg = document.getElementById('resultMsg');
+        const retryBtn = document.getElementById('retryBtn');
+        const hintBtn = document.getElementById('hintBtn');
+        const winPage = document.getElementById('winPage');
+        const winRetry = document.getElementById('winRetry');
+
+        const GRINCH = '💀';
+        const BOMB = '💣';
+        const TOTAL_CELLS = 9;
+        const MAX_ATTEMPTS = 3;
+
+        let santaIndex = -1;
+        let bombIndex = -1;
+        let attemptsLeft = MAX_ATTEMPTS;
+        let gameOver = false;
+        let hintUsed = false;
+
+        function startGame() {
+            grid.innerHTML = '';
+            resultMsg.textContent = '';
+            resultMsg.className = 'msg';
+            retryBtn.classList.remove('show');
+            hintBtn.classList.remove('show');
+            winPage.classList.remove('show');
+            status.classList.remove('win', 'lose', 'boom');
+            attemptsLeft = MAX_ATTEMPTS;
+            gameOver = false;
+            hintUsed = false;
+            updateStatus();
+
+            const indices = [];
+            for (let i = 0; i < TOTAL_CELLS; i++) indices.push(i);
+            indices.sort(() => Math.random() - 0.5);
+            santaIndex = indices[0];
+            bombIndex = indices[1];
+
+            for (let i = 0; i < TOTAL_CELLS; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'ice';
+                let emoji = GRINCH;
+                if (i === santaIndex) emoji = '🎅';
+                else if (i === bombIndex) emoji = BOMB;
+
+                cell.innerHTML = `
+                    <span class="ice-mark">❄️</span>
+                    <span class="ice-emoji">${emoji}</span>
+                `;
+                cell.dataset.isSanta = (i === santaIndex) ? '1' : '0';
+                cell.dataset.isBomb = (i === bombIndex) ? '1' : '0';
+
+                cell.addEventListener('click', () => onCellClick(cell));
+                grid.appendChild(cell);
+            }
+        }
+
+        function updateStatus() {
+            statusText.textContent = `Попыток: ${attemptsLeft}`;
+        }
+
+        function onCellClick(cell) {
+            if (gameOver) return;
+            if (cell.classList.contains('opened')) return;
+
+            const isSanta = cell.dataset.isSanta === '1';
+            const isBomb = cell.dataset.isBomb === '1';
+            cell.classList.add('opened');
+
+            if (isSanta) {
+                cell.classList.add('santa');
+                gameOver = true;
+                status.classList.add('win');
+                statusText.textContent = 'Победа! 🎉';
+                resultMsg.textContent = 'Ура! Ты нашёл Санту! 🎅🎉';
+                resultMsg.className = 'msg win show';
+                playWin();
+                launchConfetti();
+
+                // Показываем экран победы через небольшую задержку
+                setTimeout(() => {
+                    winPage.classList.add('show');
+                    launchWinSnow();
+                }, 600);
+            } else if (isBomb) {
+                cell.classList.add('boom');
+                gameOver = true;
+                status.classList.add('boom');
+                statusText.textContent = 'Бум! 💥';
+                resultMsg.textContent = 'Бум! 💥 Ты нажал на бомбу!';
+                resultMsg.className = 'msg boom show';
+                retryBtn.classList.add('show');
+                playBoom();
+                document.body.classList.add('shake');
+                setTimeout(() => document.body.classList.remove('shake'), 500);
+                launchConfetti('boom');
+                revealSanta();
+            } else {
+                cell.classList.add('wrong');
+                attemptsLeft--;
+                updateStatus();
+                playPop();
+
+                if (attemptsLeft <= 0) {
+                    gameOver = true;
+                    status.classList.add('lose');
+                    statusText.textContent = 'Попытки кончились 😢';
+                    resultMsg.textContent = 'Санта был в другой льдинке! Попробуй ещё раз 🎅';
+                    resultMsg.className = 'msg lose show';
+                    retryBtn.classList.add('show');
+                    playLose();
+                    revealSanta();
+                } else if (attemptsLeft === 1 && !hintUsed) {
+                    hintBtn.classList.add('show');
+                    resultMsg.textContent = 'Осталась одна попытка! Хочешь подсказку? 💡';
+                    resultMsg.className = 'msg hint show';
+                }
+            }
+        }
+
+        function revealSanta() {
+            const cells = grid.querySelectorAll('.ice');
+            cells.forEach(c => {
+                if (c.dataset.isSanta === '1' && !c.classList.contains('opened')) {
+                    c.classList.add('opened', 'revealed-santa');
+                }
+            });
+        }
+
+        hintBtn.addEventListener('click', () => {
+            if (hintUsed || gameOver) return;
+            hintUsed = true;
+            hintBtn.classList.remove('show');
+
+            const cells = Array.from(grid.querySelectorAll('.ice'));
+            const santaCell = cells.find(c => c.dataset.isSanta === '1');
+            const others = cells.filter(c => c.dataset.isSanta !== '1' && !c.classList.contains('opened'));
+            others.sort(() => Math.random() - 0.5);
+            const decoy = others[0];
+
+            if (santaCell) santaCell.classList.add('hint-glow');
+            if (decoy) decoy.classList.add('hint-glow');
+
+            resultMsg.textContent = 'Санта в одной из двух подсвеченных льдинок! ✨';
+            resultMsg.className = 'msg hint show';
+            playHint();
+        });
+
+        retryBtn.addEventListener('click', startGame);
+        winRetry.addEventListener('click', startGame);
+
+        function launchWinSnow() {
+            const snowEmojis = ['❄️','❅','❆','✦','✧','🎁','🎄'];
+            for (let i = 0; i < 30; i++) {
+                const s = document.createElement('div');
+                s.className = 'win-snow';
+                s.textContent = snowEmojis[Math.floor(Math.random() * snowEmojis.length)];
+                s.style.left = Math.random() * 100 + 'vw';
+                s.style.fontSize = (0.8 + Math.random() * 1.5) + 'rem';
+                s.style.animationDuration = (6 + Math.random() * 8) + 's';
+                s.style.animationDelay = (Math.random() * 6) + 's';
+                winPage.appendChild(s);
+            }
+        }
+
+        function launchConfetti(mode) {
+            const colors = mode === 'boom'
+                ? ['#ff6600','#ffcc00','#ff3366','#fff','#ff9900']
+                : ['#ffd700','#ff3366','#56ab91','#fff','#ff6b9d','#a8d8ea'];
+            for (let i = 0; i < 80; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                c.style.width = (6 + Math.random() * 10) + 'px';
+                c.style.height = (6 + Math.random() * 10) + 'px';
+                c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                c.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+                c.style.animationDelay = (Math.random() * 0.5) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 4000);
+            }
+        }
+
+        startGame();
+    </script>
+</body>
+</html>
